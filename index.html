@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duelos de Fronteiras</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.active {
+            opacity: 1;
+        }
+
+        .initial-screen {
+            background: #000;
+            cursor: pointer;
+        }
+
+        .initial-screen h2 {
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            text-shadow: 0 0 20px #fff;
+            animation: pulse 2s infinite;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .menu-screen {
+            background-image: url('Inucio.png');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .menu-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .menu-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            font-weight: 900;
+            margin-bottom: 3rem;
+            text-shadow: 
+                0 0 20px #ff6b6b,
+                0 0 40px #ff6b6b,
+                0 0 60px #ff6b6b;
+            animation: glow 2s ease-in-out infinite alternate;
+            line-height: 1.2;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #ff6b6b, 0 0 40px #ff6b6b; }
+            to { text-shadow: 0 0 30px #ff6b6b, 0 0 60px #ff6b6b, 0 0 80px #ff6b6b; }
+        }
+
+        .menu-button {
+            display: block;
+            width: min(300px, 80vw);
+            padding: 15px 30px;
+            margin: 20px auto;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            touch-action: manipulation;
+        }
+
+        .menu-button:hover, .menu-button:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+            background: linear-gradient(45deg, #ff5252, #d84315);
+        }
+
+        .loading-screen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            flex-direction: column;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .game-screen {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            position: relative;
+            padding: 20px;
+        }
+
+        .room-code {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #ff6b6b;
+        }
+
+        .game-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+        }
+
+        .ammo-info {
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            min-width: 120px;
+        }
+
+        .turn-button {
+            padding: 20px 40px;
+            font-size: clamp(1.2rem, 5vw, 1.5rem);
+            font-weight: 700;
+            background: linear-gradient(45deg, #dc143c, #b22222);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            box-shadow: 0 5px 20px rgba(220, 20, 60, 0.4);
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            touch-action: manipulation;
+            min-width: 200px;
+        }
+
+        .turn-button:hover, .turn-button:active {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(220, 20, 60, 0.6);
+        }
+
+        .action-buttons {
+            display: none;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            max-width: 90vw;
+        }
+
+        .action-button {
+            padding: 15px 25px;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            min-width: 140px;
+            touch-action: manipulation;
+        }
+
+        .reload-btn {
+            background: linear-gradient(45deg, #4834d4, #686de0);
+            box-shadow: 0 4px 15px rgba(72, 52, 212, 0.3);
+        }
+
+        .reload-btn:hover, .reload-btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(72, 52, 212, 0.4);
+        }
+
+        .shoot-btn {
+            background: linear-gradient(45deg, #ff4757, #ff3838);
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+        }
+
+        .shoot-btn:hover, .shoot-btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 71, 87, 0.4);
+        }
+
+        .defend-btn {
+            background: linear-gradient(45deg, #2ed573, #20bf6b);
+            box-shadow: 0 4px 15px rgba(46, 213, 115, 0.3);
+        }
+
+        .defend-btn:hover, .defend-btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(46, 213, 115, 0.4);
+        }
+
+        .full-reload-btn {
+            background: linear-gradient(45deg, #ffa502, #ff7675);
+            box-shadow: 0 4px 15px rgba(255, 165, 2, 0.3);
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            padding: 15px 20px;
+            flex-basis: 100%;
+            margin-top: 10px;
+        }
+
+        .full-reload-btn:hover, .full-reload-btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 165, 2, 0.4);
+        }
+
+        .defending {
+            position: relative;
+            animation: defendPulse 1s infinite;
+        }
+
+        @keyframes defendPulse {
+            0%, 100% { box-shadow: 0 0 20px #2ed573; }
+            50% { box-shadow: 0 0 40px #2ed573, 0 0 60px #2ed573; }
+        }
+
+        .input-container {
+            margin: 20px 0;
+        }
+
+        .code-input {
+            padding: 15px;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-family: 'Orbitron', monospace;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            text-transform: uppercase;
+            width: min(200px, 80vw);
+        }
+
+        .code-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .status-message {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-weight: 700;
+            border: 2px solid #ff6b6b;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .button-disabled {
+            opacity: 0.5;
+            cursor: not-allowed !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .muzzle-flash {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(200px, 40vw);
+            height: min(200px, 40vw);
+            background: radial-gradient(circle, #fff 0%, #ff6b6b 30%, transparent 60%);
+            border-radius: 50%;
+            opacity: 0;
+            animation: flash 0.3s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes flash {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+
+        /* Mobile específico */
+        @media (max-width: 768px) {
+            .action-buttons {
+                gap: 10px;
+                padding: 0 10px;
+            }
+            
+            .action-button {
+                min-width: 120px;
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+            
+            .room-code {
+                font-size: 1rem;
+                padding: 8px 15px;
+            }
+            
+            .game-info {
+                top: 15px;
+                right: 15px;
+            }
+            
+            .ammo-info {
+                font-size: 0.9rem;
+                padding: 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .action-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .action-button {
+                min-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela inicial preta -->
+    <div class="screen initial-screen active" id="initialScreen">
+        <h2>Clique para começar</h2>
+    </div>
+
+    <!-- Tela do menu principal -->
+    <div class="screen menu-screen" id="menuScreen">
+        <div class="menu-content">
+            <h1 class="game-title">Duelos de Fronteiras</h1>
+            <button class="menu-button" onclick="createRoom()">Criar uma Sala</button>
+            <button class="menu-button" onclick="showJoinRoom()">Entrar em uma Sala</button>
+            
+            <div class="input-container" id="joinContainer" style="display: none;">
+                <input type="text" class="code-input" id="roomCodeInput" placeholder="CÓDIGO" maxlength="5">
+                <br><br>
+                <button class="menu-button" onclick="joinRoom()">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela de loading -->
+    <div class="screen loading-screen" id="loadingScreen">
+        <div class="loader"></div>
+        <h2>Carregando...</h2>
+    </div>
+
+    <!-- Tela do jogo -->
+    <div class="screen game-screen" id="gameScreen">
+        <div class="room-code" id="roomCodeDisplay"></div>
+        
+        <div class="game-info">
+            <div class="ammo-info" id="ammoInfo">
+                Tambores: 30/30<br>
+                Balas: 6/6
+            </div>
+        </div>
+
+        <button class="turn-button" id="turnButton" onclick="startTurn()">É meu turno</button>
+        
+        <div class="action-buttons" id="actionButtons">
+            <button class="action-button reload-btn" id="reloadBtn" onclick="reload()">Recarregar</button>
+            <button class="action-button shoot-btn" id="shootBtn" onclick="shoot()">Atirar</button>
+            <button class="action-button defend-btn" id="defendBtn" onclick="defend()">Defender</button>
+            <button class="action-button full-reload-btn" id="fullReloadBtn" onclick="fullReload()" style="display: none;">Recarregar Completamente</button>
+        </div>
+
+        <div class="status-message" id="statusMessage" style="display: none;"></div>
+    </div>
+
+    <audio id="frontalAudio" preload="auto">
+        <source src="frontal.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="disparoAudio" preload="auto">
+        <source src="disparo.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="rcgAudio" preload="auto">
+        <source src="rcg.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="rcgcAudio" preload="auto">
+        <source src="rcgc.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Estado do jogo
+        let gameState = {
+            drums: 30,
+            bullets: 6,
+            maxBullets: 6,
+            roomCode: '',
+            currentTurn: false,
+            isReloading: false,
+            isDefending: false,
+            defendTimeout: null
+        };
+
+        let musicPlaying = false;
+        let frontalAudio = document.getElementById('frontalAudio');
+        let disparoAudio = document.getElementById('disparoAudio');
+        let rcgAudio = document.getElementById('rcgAudio');
+        let rcgcAudio = document.getElementById('rcgcAudio');
+
+        // Configurar áudios
+        frontalAudio.loop = true;
+        frontalAudio.volume = 0.7;
+
+        // Função para tocar música
+        function playFrontalMusic() {
+            if (!musicPlaying) {
+                frontalAudio.currentTime = 0;
+                frontalAudio.play().catch(e => console.log('Erro ao tocar música:', e));
+                musicPlaying = true;
+            }
+        }
+
+        // Função para parar música
+        function stopFrontalMusic() {
+            frontalAudio.pause();
+            musicPlaying = false;
+        }
+
+        // Evento de visibilidade da página
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                playFrontalMusic();
+            }
+        });
+
+        // Evento quando a música acaba
+        frontalAudio.addEventListener('ended', function() {
+            musicPlaying = false;
+            playFrontalMusic();
+        });
+
+        // Início do jogo
+        document.getElementById('initialScreen').addEventListener('click', function() {
+            playFrontalMusic();
+            showScreen('menuScreen');
+            
+            // Fade in do fundo
+            const menuScreen = document.getElementById('menuScreen');
+            menuScreen.style.opacity = '0';
+            setTimeout(() => {
+                menuScreen.style.opacity = '1';
+            }, 100);
+        });
+
+        // Função para mostrar telas
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            setTimeout(() => {
+                document.getElementById(screenId).classList.add('active');
+            }, 100);
+        }
+
+        // Gerar código aleatório
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Criar sala
+        function createRoom() {
+            stopFrontalMusic();
+            showScreen('loadingScreen');
+            
+            setTimeout(() => {
+                gameState.roomCode = generateRoomCode();
+                document.getElementById('roomCodeDisplay').textContent = `Sala: ${gameState.roomCode}`;
+                updateGameInfo();
+                showScreen('gameScreen');
+            }, 2000);
+        }
+
+        // Mostrar campo para entrar em sala
+        function showJoinRoom() {
+            document.getElementById('joinContainer').style.display = 'block';
+        }
+
+        // Entrar em sala
+        function joinRoom() {
+            const codeInput = document.getElementById('roomCodeInput');
+            const code = codeInput.value.toUpperCase().trim();
+            
+            if (code.length === 5) {
+                stopFrontalMusic();
+                showScreen('loadingScreen');
+                
+                setTimeout(() => {
+                    gameState.roomCode = code;
+                    document.getElementById('roomCodeDisplay').textContent = `Sala: ${gameState.roomCode}`;
+                    updateGameInfo();
+                    showScreen('gameScreen');
+                }, 2000);
+            } else {
+                showStatus('Código deve ter 5 caracteres!', 2000);
+            }
+        }
+
+        // Iniciar turno
+        function startTurn() {
+            if (gameState.isReloading) return;
+            
+            gameState.currentTurn = true;
+            document.getElementById('turnButton').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'flex';
+            
+            // Mostrar botão de recarga completa se necessário
+            if (gameState.drums === 0) {
+                document.getElementById('fullReloadBtn').style.display = 'block';
+            }
+        }
+
+        // Finalizar turno
+        function endTurn() {
+            gameState.currentTurn = false;
+            gameState.isDefending = false;
+            
+            document.getElementById('turnButton').style.display = 'block';
+            document.getElementById('actionButtons').style.display = 'none';
+            document.getElementById('defendBtn').classList.remove('defending');
+            
+            if (gameState.defendTimeout) {
+                clearTimeout(gameState.defendTimeout);
+                gameState.defendTimeout = null;
+            }
+        }
+
+        // Recarregar
+        function reload() {
+            if (gameState.isReloading) return;
+            
+            if (gameState.bullets < gameState.maxBullets && gameState.drums > 0) {
+                gameState.isReloading = true;
+                disableAllButtons();
+                
+                rcgAudio.currentTime = 0;
+                rcgAudio.play();
+                showStatus('Recarregando...', 5000);
+                
+                setTimeout(() => {
+                    gameState.bullets = gameState.maxBullets;
+                    gameState.drums--;
+                    gameState.isReloading = false;
+                    updateGameInfo();
+                    endTurn();
+                }, 5000);
+            } else {
+                showStatus('Não é possível recarregar!', 1000);
+            }
+        }
+
+        // Atirar
+        function shoot() {
+            if (gameState.isReloading) return;
+            
+            if (gameState.bullets > 0) {
+                gameState.bullets--;
+                
+                // Efeito visual de disparo
+                createMuzzleFlash();
+                
+                disparoAudio.currentTime = 0;
+                disparoAudio.play();
+                
+                showStatus('BANG! Tiro disparado!', 2000);
+                            updateGameInfo();
+                setTimeout(() => endTurn(), 1000);
+            } else {
+                // Se tentar atirar com tambor vazio, perde o turno
+                showStatus('CLICK! Tambor vazio! Perdeu o turno!', 3000);
+                setTimeout(() => endTurn(), 3000);
+            }
+        }
+
+        // Defender
+        function defend() {
+            if (gameState.isReloading || gameState.isDefending) return;
+            
+            gameState.isDefending = true;
+            document.getElementById('defendBtn').classList.add('defending');
+            disableAllButtons(true);
+            
+            showStatus('Defendendo...', 5000);
+            
+            gameState.defendTimeout = setTimeout(() => {
+                gameState.isDefending = false;
+                document.getElementById('defendBtn').classList.remove('defending');
+                endTurn();
+            }, 5000);
+        }
+
+        // Recarga completa
+        function fullReload() {
+            if (gameState.isReloading || gameState.drums > 0) return;
+            
+            gameState.isReloading = true;
+            disableAllButtons();
+            
+            rcgcAudio.currentTime = 0;
+            rcgcAudio.play();
+            showStatus('Recarga completa...', 5000);
+            
+            setTimeout(() => {
+                gameState.drums = 30;
+                gameState.bullets = gameState.maxBullets;
+                gameState.isReloading = false;
+                document.getElementById('fullReloadBtn').style.display = 'none';
+                updateGameInfo();
+                endTurn();
+            }, 5000);
+        }
+
+        // Criar efeito de disparo
+        function createMuzzleFlash() {
+            const flash = document.createElement('div');
+            flash.className = 'muzzle-flash';
+            document.getElementById('gameScreen').appendChild(flash);
+            
+            setTimeout(() => {
+                flash.remove();
+            }, 300);
+        }
+
+        // Desabilitar botões
+        function disableAllButtons(exceptDefend = false) {
+            const buttons = document.querySelectorAll('.action-button');
+            buttons.forEach(btn => {
+                if (exceptDefend && btn.id === 'defendBtn') return;
+                btn.classList.add('button-disabled');
+                btn.style.pointerEvents = 'none';
+            });
+        }
+
+        // Habilitar botões
+        function enableAllButtons() {
+            const buttons = document.querySelectorAll('.action-button');
+            buttons.forEach(btn => {
+                btn.classList.remove('button-disabled');
+                btn.style.pointerEvents = 'auto';
+            });
+        }
+
+        // Atualizar informações do jogo
+        function updateGameInfo() {
+            document.getElementById('ammoInfo').innerHTML = `
+                Tambores: ${gameState.drums}/30<br>
+                Balas: ${gameState.bullets}/${gameState.maxBullets}
+            `;
+        }
+
+        // Mostrar mensagem de status
+        function showStatus(message, duration) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.style.display = 'block';
+            
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, duration);
+        }
+
+        // Inicialização
+        updateGameInfo();
+        
+        // Eventos adicionais para uma experiência mais rica
+        setInterval(() => {
+            if (gameState.currentTurn && !gameState.isReloading) {
+                enableAllButtons();
+            }
+        }, 100);
+
+        // Teclas de atalho (ainda funcionam)
+        document.addEventListener('keydown', function(e) {
+            if (!gameState.currentTurn || gameState.isReloading) return;
+            
+            switch(e.key.toLowerCase()) {
+                case 'r':
+                    reload();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    shoot();
+                    break;
+                case 'd':
+                    defend();
+                    break;
+                case 'f':
+                    if (gameState.drums === 0) {
+                        fullReload();
+                    }
+                    break;
+            }
+        });
+
+        console.log('Duelos de Fronteiras carregado! Jogue com seus amigos fisicamente!');
+    </script>
+</body>
+</html>
